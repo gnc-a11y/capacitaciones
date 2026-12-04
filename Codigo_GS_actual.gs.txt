@@ -57,6 +57,8 @@ function ejecutarAccion(p, callback) {
       result = guardarResultadoEvaluacion(p);
     } else if (action === "getPanelPermisos") {
       result = obtenerPanelPermisos(p.usuario, credencial);
+    } else if (action === "getCalendarioVacaciones") {
+      result = obtenerCalendarioVacaciones(credencial);
     } else if (action === "crearPermiso") {
       result = crearSolicitudPermiso(p);
     } else if (action === "firmarCambioTurnoCompanero") {
@@ -1011,6 +1013,48 @@ function obtenerTodasLasSolicitudes() {
     });
   }
   return lista.reverse();
+}
+
+function obtenerCalendarioVacaciones(token) {
+  const emp = token ? buscarEmpleadoPorToken(token) : null;
+  if (!emp || !emp.legajo || !emp.unidadNorm) {
+    return { success: false, message: "Sesión no válida." };
+  }
+
+  const empleadosUnidad = new Map(
+    obtenerMapaEmpleados().lista
+      .filter(e => e.unidadNorm === emp.unidadNorm && e.legajo)
+      .map(e => [String(e.legajo).trim(), e])
+  );
+  const estadosAprobados = new Set(["aprobado_rrhh", "finalizado_rrhh"]);
+  const periods = obtenerTodasLasSolicitudes()
+    .filter(s => {
+      const legajo = String(s.legajo || "").trim();
+      return empleadosUnidad.has(legajo) &&
+        s.unidadNorm === emp.unidadNorm &&
+        s.esVacaciones &&
+        estadosAprobados.has(normalizarTexto(s.estado)) &&
+        s.fechaDesdeISO &&
+        s.fechaHastaISO &&
+        s.fechaHastaISO >= s.fechaDesdeISO;
+    })
+    .map(s => {
+      const legajo = String(s.legajo).trim();
+      const empleado = empleadosUnidad.get(legajo);
+      return {
+        employeeName: empleado.nombre,
+        start: s.fechaDesdeISO,
+        end: s.fechaHastaISO,
+        isCurrentUser: legajo === String(emp.legajo).trim()
+      };
+    });
+
+  return {
+    success: true,
+    user: { name: emp.nombre, unit: emp.unidad },
+    periods: periods,
+    fetchedAt: new Date().toISOString()
+  };
 }
 
 function obtenerPanelPermisos(usuario, credencial) {

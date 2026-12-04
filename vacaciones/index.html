@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Calendario de Vacaciones — CEEZ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/vacaciones.css">
+  <script type="module" src="js/vacaciones.js"></script>
+</head>
+<body class="min-h-screen text-slate-800 antialiased">
+  <div id="loadingState" class="mx-auto flex min-h-screen max-w-7xl items-center justify-center px-6" role="status">
+    <div class="flex items-center gap-3 text-sm font-medium text-slate-500">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      Verificando la sesión…
+    </div>
+  </div>
+
+  <main id="app" class="mx-auto hidden max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
+    <header class="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">CEEZ · Planificación interna</p>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Calendario de Vacaciones</h1>
+        <p class="mt-2 text-sm text-slate-500">Vacaciones aprobadas de tu unidad y simulación informativa de fechas.</p>
+      </div>
+      <div id="employeeBadge" class="hidden rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
+        <span class="block font-bold text-slate-800" id="employeeName"></span>
+        <span class="mt-0.5 block text-xs text-slate-500">Unidad: <strong id="employeeUnit" class="text-slate-700"></strong></span>
+      </div>
+    </header>
+
+    <div id="notice" class="mb-5 hidden rounded-xl border px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+    <div id="sourceStatus" class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900" role="status" aria-live="polite">
+      <span id="sourceStatusText">Verificando la sesión y las vacaciones aprobadas de tu unidad…</span>
+      <button id="refreshSource" class="hidden text-xs font-bold underline" type="button">Actualizar</button>
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(330px,0.8fr)]">
+      <section class="panel overflow-hidden" aria-label="Calendario mensual de vacaciones aprobadas">
+        <div class="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+          <div>
+            <h2 id="monthHeading" class="text-xl font-bold text-slate-900">—</h2>
+            <p class="mt-1 text-sm text-slate-500">Vacaciones aprobadas en tu unidad</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-1">
+              <button id="prevMonth" class="icon-button" aria-label="Mes anterior" title="Mes anterior">‹</button>
+              <button id="todayMonth" class="today-button">Hoy</button>
+              <button id="nextMonth" class="icon-button" aria-label="Mes siguiente" title="Mes siguiente">›</button>
+            </div>
+          </div>
+        </div>
+        <div class="px-3 pb-4 pt-3 sm:px-5 sm:pb-5">
+          <div class="calendar-grid mb-1" aria-hidden="true">
+            <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span class="weekend-label">sáb</span><span class="weekend-label">dom</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid" role="grid" aria-labelledby="monthHeading"></div>
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-2"><i class="legend-dot bg-indigo-500"></i>Vacaciones aprobadas</span>
+            <span class="inline-flex items-center gap-2"><i class="legend-dot bg-sky-500"></i>Tu simulación</span>
+            <span id="calendarUnitHint" class="ml-auto">Solo tu unidad</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="space-y-5">
+        <section class="panel">
+          <div class="flex items-start gap-3 px-5 pb-3 pt-5">
+            <span class="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-lg" aria-hidden="true">✳</span>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Simular tus fechas</h2>
+              <p class="mt-1 text-xs leading-5 text-slate-500">Elige desde y hasta para ver tu período junto a las vacaciones aprobadas. La simulación no se envía ni se guarda.</p>
+            </div>
+          </div>
+          <form id="simulationForm" class="space-y-3 px-5 pb-5">
+            <div class="grid grid-cols-2 gap-3">
+              <label class="field-label" for="periodStart">Desde
+                <input id="periodStart" name="start" type="date" class="control mt-1.5" required>
+              </label>
+              <label class="field-label" for="periodEnd">Hasta
+                <input id="periodEnd" name="end" type="date" class="control mt-1.5" required>
+              </label>
+            </div>
+            <div id="periodError" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700" role="alert"></div>
+            <div id="simulationMessage" class="hidden rounded-lg px-3 py-2 text-xs leading-5" role="status" aria-live="polite"></div>
+            <button class="primary-button w-full" type="submit">Ver simulación en el calendario</button>
+            <button id="clearSimulation" class="hidden w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50" type="button">Quitar simulación</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="px-5 pb-3 pt-5">
+            <h2 class="text-base font-bold text-slate-900">Resumen de tu unidad</h2>
+            <p id="summaryUnit" class="mt-1 text-xs text-slate-500">—</p>
+          </div>
+          <div id="approvedSummary" class="divide-y divide-slate-100 px-5 pb-2"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="mt-8 flex flex-col justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-400 sm:flex-row">
+      <span>Calendario de Vacaciones · Vista informativa de tu unidad</span>
+      <span>Las aprobaciones se administran desde el portal de permisos.</span>
+    </footer>
+  </main>
+</body>
+</html>
