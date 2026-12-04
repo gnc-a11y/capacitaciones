@@ -288,6 +288,17 @@ function actualizarInfoPermiso() {
   const inputHasta = document.getElementById('permisoHasta');
   const inputDias = document.getElementById('permisoDias');
   const found = state.configPermisosGlobal.find(p => p.nombre === sel);
+  const bloqueCalendario = document.getElementById('bloqueCalendarioVacaciones');
+  const btnCalendario = document.getElementById('btnCalendarioVacaciones');
+  const tokenSesion = state.tokenSesion || sessionStorage.getItem('ceez_sesion_token') || '';
+
+  if (found && found.esVacaciones && tokenSesion) {
+    btnCalendario.href = `https://steady-bunny-0c9e66.netlify.app/#token=${encodeURIComponent(tokenSesion)}`;
+    bloqueCalendario.classList.remove('d-none');
+  } else {
+    btnCalendario.removeAttribute('href');
+    bloqueCalendario.classList.add('d-none');
+  }
 
   panelVac.classList.add('d-none');
   if (panelCan) panelCan.classList.add('d-none');
